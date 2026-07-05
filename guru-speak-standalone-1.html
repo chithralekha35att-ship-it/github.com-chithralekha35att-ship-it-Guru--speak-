@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+<title>Speak with Guru</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(180deg, #F2F7F0 0%, #E9F1E6 100%);
+    color: #12251F;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 20px;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: #0B3D2E;
+    margin: 4px 0 0;
+  }
+  .eyebrow {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #5C7A6C;
+  }
+  .accent { color: #D4A017; }
+  .status {
+    font-size: 14px;
+    color: #5C7A6C;
+    height: 20px;
+    margin: 10px 0 6px;
+  }
+  .avatar-wrap { display:flex; justify-content:center; margin-top:6px; }
+  .avatar-glow {
+    border-radius: 50%;
+    transition: box-shadow 0.3s ease, transform 0.3s ease;
+  }
+  .avatar-glow.listening { box-shadow: 0 0 0 6px #D4A01722, 0 0 32px #D4A01755; transform: scale(1.04); }
+  .avatar-glow.thinking { box-shadow: 0 0 0 6px #8AA89B22, 0 0 32px #8AA89B55; }
+  .avatar-glow.speaking { box-shadow: 0 0 0 6px #1C675822, 0 0 32px #1C675855; }
+  .mouth-speaking { animation: mouthPulse 0.35s ease-in-out infinite; }
+  @keyframes mouthPulse { 0%,100% { ry: 6; } 50% { ry: 2; } }
+
+  .conversation {
+    width: 100%; max-width: 460px; flex: 1; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 10px 2px 16px; min-height: 120px;
+  }
+  .bubble-user {
+    align-self: flex-end; background: #0B3D2E; color: #FDF9F0;
+    padding: 10px 16px; border-radius: 16px 16px 4px 16px; max-width: 82%;
+    font-size: 16px; line-height: 1.4;
+  }
+  .card-guru {
+    align-self: flex-start; background: #fff; border: 1px solid #D9E6D9;
+    border-radius: 4px 16px 16px 16px; padding: 14px 16px; max-width: 88%;
+    box-shadow: 0 2px 10px rgba(11,61,46,0.06);
+  }
+  .praise-row { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:600; color:#0B3D2E; }
+  .corrected-text { font-size: 18px; font-weight: 600; color: #0B3D2E; margin-bottom: 6px; line-height: 1.35; }
+  .explanation-text { font-size: 14px; color: #3F5A4E; margin-top: 4px; line-height: 1.5; }
+  .replay-btn {
+    margin-top: 10px; display: inline-flex; align-items: center; gap: 6px;
+    background: #F2F7F0; border: 1px solid #D9E6D9; border-radius: 20px;
+    padding: 6px 12px; font-size: 13px; color: #1C6758; cursor: pointer;
+  }
+  .error-box { color:#8A3324; background:#FBEAE5; border:1px solid #E9C3B8; border-radius:10px; padding:10px 14px; font-size:14px; }
+
+  .controls { width:100%; max-width:460px; display:flex; flex-direction:column; align-items:center; gap:12px; margin-top:8px; }
+  .mic-btn {
+    width: 76px; height: 76px; border-radius: 50%; border: none;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    background: #0B3D2E; color:#FDF9F0;
+  }
+  .mic-btn.listening { background: #D4A017; animation: micPulse 1.4s infinite; }
+  @keyframes micPulse {
+    0% { box-shadow: 0 0 0 0 rgba(212,160,23,0.55); }
+    70% { box-shadow: 0 0 0 22px rgba(212,160,23,0); }
+    100% { box-shadow: 0 0 0 0 rgba(212,160,23,0); }
+  }
+  .type-row { display:flex; width:100%; gap:8px; }
+  .type-row input {
+    flex:1; padding:12px 14px; border-radius:14px; border:1px solid #C7D9C9;
+    font-size:16px; outline:none; background:#fff;
+  }
+  .send-btn {
+    width:46px; height:46px; border-radius:12px; border:none; background:#1C6758;
+    color:#FDF9F0; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;
+  }
+  .reset-btn { display:flex; align-items:center; gap:6px; background:transparent; border:none; color:#5C7A6C; font-size:13px; cursor:pointer; }
+  .voice-warning { font-size:13px; color:#8A3324; text-align:center; }
+</style>
+</head>
+<body>
+
+  <div style="text-align:center; margin-bottom:6px;">
+    <div class="eyebrow">English Speaking Practice</div>
+    <h1>Speak with <span class="accent">Guru</span></h1>
+  </div>
+
+  <div class="avatar-wrap">
+    <div class="avatar-glow" id="avatarGlow">
+      <svg viewBox="0 0 120 120" width="96" height="96">
+        <circle cx="60" cy="60" r="56" fill="#0B3D2E" />
+        <circle cx="60" cy="52" r="30" fill="#F2C879" />
+        <circle cx="49" cy="50" r="3.2" fill="#0B3D2E" />
+        <circle cx="71" cy="50" r="3.2" fill="#0B3D2E" />
+        <ellipse id="mouthSpeaking" cx="60" cy="64" rx="9" ry="6" fill="#0B3D2E" style="display:none;" />
+        <path id="mouthIdle" d="M 50 64 Q 60 72 70 64" stroke="#0B3D2E" stroke-width="3.5" fill="none" stroke-linecap="round" />
+        <path d="M 20 118 Q 60 90 100 118 L 100 130 L 20 130 Z" fill="#1C6758" />
+        <rect x="52" y="94" width="16" height="14" rx="3" fill="#D4A017" />
+      </svg>
+    </div>
+  </div>
+
+  <div class="status" id="statusLine">Say a sentence in English</div>
+
+  <div class="conversation" id="conversation"></div>
+
+  <div class="controls">
+    <button class="mic-btn" id="micBtn" aria-label="Tap to speak">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" y1="19" x2="12" y2="23"/>
+        <line x1="8" y1="23" x2="16" y2="23"/>
+      </svg>
+    </button>
+    <div class="type-row">
+      <input id="typedInput" placeholder="Or type here…" />
+      <button class="send-btn" id="sendBtn" aria-label="Send">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </div>
+    <button class="reset-btn" id="resetBtn" style="display:none;">↺ Start over</button>
+    <div class="voice-warning" id="voiceWarning" style="display:none;"></div>
+  </div>
+
+<script src="https://js.puter.com/v2/"></script>
+<script>
+  const conversation = document.getElementById('conversation');
+  const statusLine = document.getElementById('statusLine');
+  const avatarGlow = document.getElementById('avatarGlow');
+  const mouthSpeaking = document.getElementById('mouthSpeaking');
+  const mouthIdle = document.getElementById('mouthIdle');
+  const micBtn = document.getElementById('micBtn');
+  const typedInput = document.getElementById('typedInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const voiceWarning = document.getElementById('voiceWarning');
+
+  let _utterance = null;
+
+  function setAvatarState(state) {
+    avatarGlow.className = 'avatar-glow' + (state !== 'idle' ? ' ' + state : '');
+    if (state === 'speaking') {
+      mouthSpeaking.style.display = 'block';
+      mouthSpeaking.classList.add('mouth-speaking');
+      mouthIdle.style.display = 'none';
+    } else {
+      mouthSpeaking.style.display = 'none';
+      mouthSpeaking.classList.remove('mouth-speaking');
+      mouthIdle.style.display = 'block';
+    }
+    const labels = {
+      listening: "Listening… speak now",
+      thinking: "Checking…",
+      speaking: "Speaking…",
+      idle: conversation.children.length ? " " : "Say a sentence in English"
+    };
+    statusLine.textContent = labels[state];
+  }
+
+  function pickVoice() {
+    const voices = speechSynthesis.getVoices();
+    if (!voices.length) return null;
+    return voices.find(v => v.lang === 'en-US' && /Google|Samantha|Female/i.test(v.name))
+        || voices.find(v => v.lang === 'en-US')
+        || voices.find(v => v.lang && v.lang.startsWith('en'))
+        || voices[0];
+  }
+
+  function speak(text, onEnd) {
+    if (!('speechSynthesis' in window)) { onEnd && onEnd(); return; }
+    speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'en-US';
+    utter.rate = 0.92;
+    utter.pitch = 1.05;
+    const v = pickVoice();
+    if (v) utter.voice = v;
+    utter.onend = () => onEnd && onEnd();
+    utter.onerror = () => onEnd && onEnd();
+    _utterance = utter;
+    setTimeout(() => speechSynthesis.speak(utter), 60);
+  }
+  if ('speechSynthesis' in window) {
+    speechSynthesis.getVoices();
+    speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+  }
+
+  function addUserBubble(text) {
+    const div = document.createElement('div');
+    div.className = 'bubble-user';
+    div.textContent = text;
+    conversation.appendChild(div);
+    conversation.scrollTop = conversation.scrollHeight;
+  }
+
+  function addGuruCard(text) {
+    const div = document.createElement('div');
+    div.className = 'card-guru';
+    div.innerHTML = `<div class="explanation-text" style="font-size:16px; color:#0B3D2E;">${escapeHtml(text)}</div>`;
+    const btn = document.createElement('button');
+    btn.className = 'replay-btn';
+    btn.innerHTML = '🔊 Play';
+    btn.onclick = () => {
+      setAvatarState('speaking');
+      speak(text, () => setAvatarState('idle'));
+    };
+    div.appendChild(btn);
+    conversation.appendChild(div);
+    conversation.scrollTop = conversation.scrollHeight;
+    resetBtn.style.display = 'flex';
+  }
+
+  function addErrorBox(text) {
+    const div = document.createElement('div');
+    div.className = 'error-box';
+    div.textContent = text;
+    conversation.appendChild(div);
+    conversation.scrollTop = conversation.scrollHeight;
+  }
+
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  const SYSTEM_PROMPT = `You are Guru, a warm, encouraging English conversation companion. You are helping a non-native English speaker build confidence having real spoken conversations in English.
+
+Rules for every reply:
+1. If the person's last message has a grammar mistake, gently give the corrected version of that sentence first (e.g. "I am twelve years old" instead of "I twelve years old"). If it was already correct, skip this and just move on naturally — don't say "correct!" every time, just continue like a normal conversation.
+2. Respond naturally and warmly to what they said, like a real conversation partner would.
+3. Always end with one simple, natural follow-up question to keep the conversation going — the way a curious friend would ask.
+Keep your whole reply short: 2-3 sentences total. Simple words. Warm tone. This is a spoken conversation, not a lecture.`;
+
+  let conversationHistory = [{ role: 'system', content: SYSTEM_PROMPT }];
+
+  function extractText(response) {
+    const c = response && response.message && response.message.content;
+    if (typeof c === 'string') return c;
+    if (Array.isArray(c)) return c.map(p => p.text || '').join(' ').trim();
+    return String(response || '');
+  }
+
+  async function chatWithGuru(userText) {
+    conversationHistory.push({ role: 'user', content: userText });
+    const response = await puter.ai.chat(conversationHistory, { model: 'claude-haiku-4-5' });
+    const reply = extractText(response);
+    conversationHistory.push({ role: 'assistant', content: reply });
+    return reply;
+  }
+
+  async function sendOpeningGreeting() {
+    setAvatarState('thinking');
+    try {
+      const reply = await chatWithGuru('(The user just opened the app. Greet them warmly in one short sentence and ask an easy opening question to start a conversation, e.g. their name.)');
+      addGuruCard(reply);
+      setAvatarState('speaking');
+      speak(reply, () => setAvatarState('idle'));
+    } catch (e) {
+      setAvatarState('idle');
+    }
+  }
+
+  async function handleSubmit(text) {
+    const clean = text.trim();
+    if (!clean) return;
+    typedInput.value = '';
+    addUserBubble(clean);
+    setAvatarState('thinking');
+    try {
+      const reply = await chatWithGuru(clean);
+      addGuruCard(reply);
+      setAvatarState('speaking');
+      speak(reply, () => setAvatarState('idle'));
+    } catch (e) {
+      addErrorBox("Guru couldn't respond just now. Please check your internet connection and try again.");
+      setAvatarState('idle');
+    }
+  }
+
+  sendBtn.onclick = () => handleSubmit(typedInput.value);
+  typedInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSubmit(typedInput.value); });
+  resetBtn.onclick = () => {
+    speechSynthesis.cancel();
+    conversation.innerHTML = '';
+    resetBtn.style.display = 'none';
+    setAvatarState('idle');
+  };
+
+  // Speech recognition setup
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    voiceWarning.style.display = 'block';
+    voiceWarning.textContent = "Voice input isn't supported in this browser — please type instead.";
+    micBtn.style.display = 'none';
+  } else {
+    const rec = new SR();
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    let listening = false;
+
+    rec.onresult = (e) => {
+      const text = e.results[0][0].transcript;
+      handleSubmit(text);
+    };
+    rec.onerror = (e) => {
+      listening = false;
+      micBtn.classList.remove('listening');
+      setAvatarState('idle');
+      let msg = "Voice input isn't working right now. Please type your sentence instead.";
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        msg = "Microphone access was blocked. Please allow microphone access in your browser, or type instead.";
+      } else if (e.error === 'no-speech') {
+        msg = "Didn't catch that — please try again, or type it below.";
+      }
+      addErrorBox(msg);
+    };
+    rec.onend = () => {
+      listening = false;
+      micBtn.classList.remove('listening');
+      if (avatarGlow.className.includes('listening')) setAvatarState('idle');
+    };
+
+    micBtn.onclick = () => {
+      if (listening) return;
+      listening = true;
+      micBtn.classList.add('listening');
+      setAvatarState('listening');
+      try { rec.start(); } catch (e) { /* already started */ }
+    };
+
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+      voiceWarning.style.display = 'block';
+      voiceWarning.textContent = "Note: this page must be opened over https:// (not just double-clicked as a file) for the microphone to work.";
+    }
+  }
+
+  // Kick off the conversation with a warm opening from Guru.
+  // The first call to puter.ai.chat will prompt a quick, free Puter sign-in.
+  sendOpeningGreeting();
+</script>
+</body>
+</html>
